@@ -1,0 +1,313 @@
+
+<!DOCTYPE html>
+<html lang="hi">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>NKT Food Cart - Admin</title>
+<script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
+<style>
+*{box-sizing:border-box}
+body{margin:0;font-family:Arial;background:#f3f5f7;color:#222}
+header{background:#147a45;color:white;padding:16px}
+header h2{margin:0}
+nav{display:flex;gap:8px;flex-wrap:wrap;padding:12px;background:#fff}
+button{border:0;background:#147a45;color:white;padding:11px 14px;border-radius:6px;cursor:pointer}
+nav button{background:#e8f3ec;color:#147a45}
+main{max-width:1100px;margin:auto;padding:14px}
+.card{background:white;padding:16px;border-radius:10px;margin:12px 0;box-shadow:0 2px 8px #0001}
+input,select{width:100%;padding:11px;margin:6px 0;border:1px solid #ccc;border-radius:6px}
+.grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(140px,1fr));gap:10px}
+.stat{background:#e8f3ec;padding:16px;border-radius:8px}
+.stat b{display:block;font-size:23px;margin-top:8px}
+table{width:100%;border-collapse:collapse;min-width:600px}
+td,th{padding:10px;border-bottom:1px solid #ddd;text-align:left}
+.tablewrap{overflow-x:auto}
+.hidden{display:none}
+.small{color:#666;font-size:13px}
+.danger{background:#b52b35}
+</style>
+</head>
+<body>
+<header>
+<h2>NKT FOOD CART</h2>
+<p>Admin Management Panel</p>
+</header>
+
+<main>
+<section id="login" class="card">
+<h3>Admin Login</h3>
+<input id="email" type="email" placeholder="Admin Email">
+<input id="password" type="password" placeholder="Password">
+<button onclick="login()">Login</button>
+<p id="loginMsg"></p>
+</section>
+
+<section id="app" class="hidden">
+<nav>
+<button onclick="show('dashboard')">Dashboard</button>
+<button onclick="show('orders')">Orders</button>
+<button onclick="show('products')">Products</button>
+<button onclick="show('stores')">Stores</button>
+<button onclick="logout()">Logout</button>
+</nav>
+
+<section id="dashboard" class="page">
+<h3>Dashboard</h3>
+<div class="grid">
+<div class="stat">Total Orders<b id="totalOrders">0</b></div>
+<div class="stat">Total Products<b id="totalProducts">0</b></div>
+<div class="stat">Total Stores<b id="totalStores">0</b></div>
+<div class="stat">Delivered Orders<b id="delivered">0</b></div>
+</div>
+<div class="card">
+<h3>Recent Orders</h3>
+<div id="recent"></div>
+</div>
+</section>
+
+<section id="orders" class="page hidden">
+<h3>Order Management</h3>
+<button onclick="loadOrders()">Refresh Orders</button>
+<div id="orderList"></div>
+</section>
+
+<section id="products" class="page hidden">
+<h3>Product Management</h3>
+<div class="card">
+<h4>Add Product</h4>
+<input id="pname" placeholder="Product Name">
+<input id="pprice" type="number" placeholder="Price">
+<input id="pcategory" type="number" placeholder="Category ID">
+<select id="pstore"></select>
+<input id="pimage" placeholder="Image URL">
+<input id="pdescription" placeholder="Description">
+<button onclick="addProduct()">Add Product</button>
+<p id="productMsg"></p>
+</div>
+<div class="card">
+<h4>Product List</h4>
+<div id="productList"></div>
+</div>
+</section>
+
+<section id="stores" class="page hidden">
+<h3>Store Management</h3>
+<div id="storeList"></div>
+</section>
+</section>
+</main>
+
+<script>
+const URL="https://tgiudhmemghjafzekzzf.supabase.co";
+const KEY="PASTE_YOUR_EXISTING_PUBLISHABLE_KEY_HERE";
+const db=supabase.createClient(URL,KEY);
+
+let orders=[],products=[],stores=[];
+
+async function login(){
+ const msg=document.getElementById("loginMsg");
+ msg.textContent="Checking login...";
+ const {data,error}=await db.auth.signInWithPassword({
+  email:document.getElementById("email").value.trim(),
+  password:document.getElementById("password").value
+ });
+ if(error){msg.textContent=error.message;return;}
+
+ const {data:profile,error:profileError}=await db
+  .from("profiles").select("role").eq("id",data.user.id).single();
+
+ if(profileError || profile?.role!=="admin"){
+  await db.auth.signOut();
+  msg.textContent="Admin permission nahi hai.";
+  return;
+ }
+
+ document.getElementById("login").classList.add("hidden");
+ document.getElementById("app").classList.remove("hidden");
+ await refreshAll();
+}
+
+function show(page){
+ document.querySelectorAll(".page").forEach(x=>x.classList.add("hidden"));
+ document.getElementById(page).classList.remove("hidden");
+}
+
+async function logout(){
+ await db.auth.signOut();
+ location.reload();
+}
+
+async function refreshAll(){
+ await Promise.all([loadOrders(),loadProducts(),loadStores()]);
+ updateDashboard();
+}
+
+async function loadOrders(){
+ const box=document.getElementById("orderList");
+ box.innerHTML="Loading...";
+ const {data,error}=await db.from("orders")
+  .select("*").order("created_at",{ascending:false});
+ if(error){box.textContent=error.message;return;}
+ orders=data||[];
+ renderOrders();
+ updateDashboard();
+}
+
+async function renderOrders(){
+ const box=document.getElementById("orderList");
+ box.innerHTML="";
+ for(const o of orders){
+  const card=document.createElement("div");
+  card.className="card";
+  const h=document.createElement("h3");
+  h.textContent="Order #"+(o.order_number??o.id);
+  card.appendChild(h);
+
+  const fields=[
+   ["Customer",o.customer_name],
+   ["Phone",o.customer_phone],
+   ["Address",o.delivery_address],
+   ["Amount","₹"+o.total_amount],
+   ["Payment",o.payment_method],
+   ["Payment Status",o.payment_status],
+   ["Store ID",o.store_id],
+   ["Delivery Partner ID",o.delivery_partner_id],
+   ["Date",o.created_at]
+  ];
+  fields.forEach(([k,v])=>{
+   const p=document.createElement("p");
+   p.textContent=k+": "+(v??"-");
+   card.appendChild(p);
+  });
+
+  const items=document.createElement("div");
+  items.textContent="Loading items...";
+  card.appendChild(items);
+  const {data:rows,error:itemError}=await db.from("order_items")
+   .select("product_name,unit_price,quantity")
+   .eq("order_id",o.id);
+
+  if(itemError){items.textContent="Items: "+itemError.message;}
+  else{
+   items.innerHTML="<b>Products:</b>";
+   (rows||[]).forEach(it=>{
+    const p=document.createElement("p");
+    p.textContent=it.product_name+" × "+it.quantity+
+     " — ₹"+(Number(it.unit_price)*Number(it.quantity));
+    items.appendChild(p);
+   });
+  }
+
+  const select=document.createElement("select");
+  ["placed","confirmed","preparing","out_for_delivery","delivered","cancelled"]
+   .forEach(s=>{
+    const op=document.createElement("option");
+    op.value=s;op.textContent=s;select.appendChild(op);
+   });
+  select.value=o.status||"placed";
+  card.appendChild(select);
+
+  const btn=document.createElement("button");
+  btn.textContent="Update Status";
+  btn.onclick=async()=>{
+   btn.disabled=true;
+   const {error}=await db.from("orders").update({status:select.value}).eq("id",o.id);
+   btn.disabled=false;
+   if(error)alert(error.message);
+   else{alert("Order status updated");await loadOrders();}
+  };
+  card.appendChild(btn);
+  box.appendChild(card);
+ }
+}
+
+async function loadProducts(){
+ const box=document.getElementById("productList");
+ box.innerHTML="Loading...";
+ const {data,error}=await db.from("products").select("*").order("id");
+ if(error){box.textContent=error.message;return;}
+ products=data||[];
+ box.innerHTML="";
+ products.forEach(p=>{
+  const card=document.createElement("div");
+  card.className="card";
+  const name=document.createElement("b");
+  name.textContent=p.name+" — ₹"+p.price;
+  card.appendChild(name);
+  const info=document.createElement("p");
+  info.textContent="ID: "+p.id+" | Available: "+p.is_available;
+  card.appendChild(info);
+  const toggle=document.createElement("button");
+  toggle.textContent=p.is_available?"Mark Unavailable":"Mark Available";
+  toggle.onclick=async()=>{
+   const {error}=await db.from("products")
+    .update({is_available:!p.is_available}).eq("id",p.id);
+   if(error)alert(error.message);else await loadProducts();
+  };
+  card.appendChild(toggle);
+  box.appendChild(card);
+ });
+ updateDashboard();
+}
+
+async function addProduct(){
+ const name=document.getElementById("pname").value.trim();
+ const price=Number(document.getElementById("pprice").value);
+ const category=Number(document.getElementById("pcategory").value);
+ const store=document.getElementById("pstore").value;
+ const msg=document.getElementById("productMsg");
+ if(!name||!price||!category||!store){msg.textContent="Sabhi zaroori details bhariye.";return;}
+
+ const {error}=await db.from("products").insert({
+  name,price,category_id:category,store_id:store,
+  image_url:document.getElementById("pimage").value.trim()||null,
+  description:document.getElementById("pdescription").value.trim(),
+  is_available:true
+ });
+ if(error){msg.textContent=error.message;return;}
+ msg.textContent="Product added.";
+ ["pname","pprice","pcategory","pimage","pdescription"].forEach(id=>document.getElementById(id).value="");
+ await loadProducts();
+}
+
+async function loadStores(){
+ const box=document.getElementById("storeList");
+ box.innerHTML="Loading...";
+ const {data,error}=await db.from("stores").select("*").order("name");
+ if(error){box.textContent=error.message;return;}
+ stores=data||[];
+ const select=document.getElementById("pstore");
+ select.innerHTML="";
+ stores.forEach(s=>{
+  const op=document.createElement("option");
+  op.value=s.id;op.textContent=s.name;
+  select.appendChild(op);
+ });
+ box.innerHTML="";
+ stores.forEach(s=>{
+  const card=document.createElement("div");
+  card.className="card";
+  const p=document.createElement("p");
+  p.textContent=s.name+" | "+s.store_type+" | "+s.address+
+   " | Active: "+s.is_active;
+  card.appendChild(p);
+  box.appendChild(card);
+ });
+ updateDashboard();
+}
+
+function updateDashboard(){
+ document.getElementById("totalOrders").textContent=orders.length;
+ document.getElementById("totalProducts").textContent=products.length;
+ document.getElementById("totalStores").textContent=stores.length;
+ document.getElementById("delivered").textContent=
+  orders.filter(o=>o.status==="delivered").length;
+ const recent=document.getElementById("recent");
+ if(recent)recent.textContent=orders.slice(0,5)
+  .map(o=>"Order #"+(o.order_number??o.id)+" — "+o.status)
+  .join(" | ")||"No orders yet";
+}
+</script>
+</body>
+</html>
