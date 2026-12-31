@@ -276,7 +276,7 @@ async function loadDeliveryPartners(){
 
 const {data,error}=await db
 .from("profiles")
-.select("id,email,full_name")
+.select("id,full_name,phone")
 .eq("role","delivery");
 
 if(error){
@@ -287,6 +287,8 @@ return;
 deliveryPartners=data||[];
 
 }
+
+async function loadStores(){
 
 const box=document.getElementById("storeList");
 
