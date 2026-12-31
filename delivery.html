@@ -77,7 +77,18 @@ async function login(){
  if(error){msg.textContent=error.message;return;}
 
  currentUser=data.user;
- document.getElementById("loginBox").classList.add("hidden");
+ const {data:profile,error:profileError}=await db
+.from("profiles")
+.select("role")
+.eq("id",currentUser.id)
+.maybeSingle();
+
+if(profileError || !profile || profile.role!=="delivery"){
+await db.auth.signOut();
+currentUser=null;
+msg.textContent="यह अकाउंट Delivery Partner का नहीं है।";
+return;
+}document.getElementById("loginBox").classList.add("hidden");
  document.getElementById("dashboard").classList.remove("hidden");
  await loadOrders();
 }
