@@ -105,7 +105,39 @@ let shops = [];
 let products = [];
 let selectedShop = "all";
 let cart = [];
-let currentCustomer = null;async function customerLogin() {
+let currentCustomer = null;let deferredInstallPrompt = null;
+
+const installButton = document.getElementById("installAppButton");
+
+window.addEventListener("beforeinstallprompt", (event) => {
+  event.preventDefault();
+  deferredInstallPrompt = event;
+  installButton.hidden = false;
+});
+
+window.addEventListener("appinstalled", () => {
+  deferredInstallPrompt = null;
+  installButton.hidden = true;
+});
+
+installButton.addEventListener("click", async () => {
+  if (!deferredInstallPrompt) {
+    alert("Chrome के तीन डॉट (⋮) खोलें और Install app चुनें।");
+    return;
+  }
+
+  deferredInstallPrompt.prompt();
+  await deferredInstallPrompt.userChoice;
+  deferredInstallPrompt = null;
+  installButton.hidden = true;
+});
+
+if (
+  window.matchMedia("(display-mode: standalone)").matches ||
+  window.navigator.standalone === true
+) {
+  installButton.hidden = true;
+}async function customerLogin() {
   const email = document.getElementById("loginEmail").value.trim();
   const password = document.getElementById("loginPassword").value;
   const msg = document.getElementById("loginMessage");
