@@ -1,0 +1,168 @@
+
+<!DOCTYPE html>
+<html lang="hi">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>NKT Food Cart - Delivery Panel</title>
+<script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
+<style>
+*{box-sizing:border-box}
+body{margin:0;font-family:Arial,sans-serif;background:#f3f5f7;color:#222}
+header{background:#147a45;color:white;padding:18px}
+main{max-width:850px;margin:auto;padding:15px}
+.card{background:white;padding:16px;margin:12px 0;border-radius:10px;box-shadow:0 2px 8px #0001}
+input,button{width:100%;padding:12px;margin:7px 0;border-radius:6px;border:1px solid #ccc;font-size:16px}
+button{background:#147a45;color:white;border:0;font-weight:bold}
+button.secondary{background:#555}
+button:disabled{opacity:.5}
+.status{font-weight:bold;color:#147a45}
+.small{color:#666;font-size:14px}
+.hidden{display:none}
+</style>
+</head>
+<body>
+<header>
+<h2>NKT Food Cart</h2>
+<p>Delivery Partner Panel</p>
+</header>
+
+<main>
+<div class="card" id="loginBox">
+<h3>Delivery Login</h3>
+<input id="email" type="email" placeholder="Email address">
+<input id="password" type="password" placeholder="Password">
+<button onclick="login()">Login</button>
+<p id="loginMsg"></p>
+</div>
+
+<div id="dashboard" class="hidden">
+<div class="card">
+<h3>Welcome, Delivery Partner</h3>
+<button class="secondary" onclick="loadOrders()">Refresh Orders</button>
+<button class="secondary" onclick="logout()">Logout</button>
+<p id="message"></p>
+</div>
+<div id="orders"></div>
+</div>
+</main>
+
+<script>
+const SUPABASE_URL = "https://tgiudhmemghjafzekzzf.supabase.co";
+const SUPABASE_KEY = "PASTE_YOUR_EXISTING_PUBLISHABLE_KEY_HERE";
+const db = supabase.createClient(SUPABASE_URL,SUPABASE_KEY);
+
+let currentUser = null;
+
+async function login(){
+ const email=document.getElementById("email").value.trim();
+ const password=document.getElementById("password").value;
+ const msg=document.getElementById("loginMsg");
+ if(!email || !password){msg.textContent="Email aur password bhariye.";return;}
+
+ msg.textContent="Logging in...";
+ const {data,error}=await db.auth.signInWithPassword({email,password});
+ if(error){msg.textContent=error.message;return;}
+
+ currentUser=data.user;
+ document.getElementById("loginBox").classList.add("hidden");
+ document.getElementById("dashboard").classList.remove("hidden");
+ await loadOrders();
+}
+
+async function loadOrders(){
+ const box=document.getElementById("orders");
+ const msg=document.getElementById("message");
+ box.innerHTML="";
+ msg.textContent="Orders load ho rahe hain...";
+
+ const {data,error}=await db
+ .from("orders")
+ .select("*")
+ .eq("delivery_partner_id",currentUser.id)
+ .order("created_at",{ascending:false});
+
+ if(error){msg.textContent="Error: "+error.message;return;}
+
+ msg.textContent=data.length+" assigned orders mile.";
+
+ if(!data.length){
+  box.innerHTML='<div class="card">Abhi aapko koi order assign nahi hua hai.</div>';
+  return;
+ }
+
+ data.forEach(order=>{
+  const card=document.createElement("div");
+  card.className="card";
+
+  const heading=document.createElement("h3");
+  heading.textContent="Order #"+(order.order_number ?? order.id);
+  card.appendChild(heading);
+
+  const fields=[
+   ["Customer",order.customer_name],
+   ["Phone",order.customer_phone],
+   ["Address",order.delivery_address],
+   ["Amount","₹"+order.total_amount],
+   ["Payment",order.payment_method],
+   ["Status",order.status]
+  ];
+
+  fields.forEach(([label,value])=>{
+   const p=document.createElement("p");
+   p.textContent=label+": "+(value ?? "-");
+   card.appendChild(p);
+  });
+
+  if(order.customer_phone){
+   const call=document.createElement("a");
+   call.href="tel:"+order.customer_phone;
+   call.textContent="Call Customer";
+   card.appendChild(call);
+  }
+
+  const status=document.createElement("select");
+  status.innerHTML=`
+   <option value="out_for_delivery">Picked Up / Out for Delivery</option>
+   <option value="delivered">Delivered</option>`;
+  status.value=order.status==="delivered"?"delivered":"out_for_delivery";
+  card.appendChild(status);
+
+  const btn=document.createElement("button");
+  btn.textContent="Update Order Status";
+  btn.onclick=()=>updateStatus(order.id,status.value,btn);
+  card.appendChild(btn);
+
+  box.appendChild(card);
+ });
+}
+
+async function updateStatus(id,newStatus,btn){
+ btn.disabled=true;
+ btn.textContent="Updating...";
+
+ const {error}=await db
+  .from("orders")
+  .update({status:newStatus})
+  .eq("id",id)
+  .eq("delivery_partner_id",currentUser.id);
+
+ if(error){
+  alert("Update error: "+error.message);
+ }else{
+  alert("Order status updated.");
+  await loadOrders();
+ }
+ btn.disabled=false;
+ btn.textContent="Update Order Status";
+}
+
+async function logout(){
+ await db.auth.signOut();
+ currentUser=null;
+ document.getElementById("dashboard").classList.add("hidden");
+ document.getElementById("loginBox").classList.remove("hidden");
+}
+</script>
+</body>
+</html>
