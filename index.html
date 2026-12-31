@@ -62,7 +62,29 @@ footer{text-align:center;padding:25px;color:#777}
 </form>
 <p id="message" role="status"></p>
 </section>
-</main>
+</main><section class="checkout">
+  <h2>📦 My Orders (मेरे ऑर्डर)</h2>
+
+  <input id="loginEmail" type="email"
+    placeholder="अपना Gmail लिखें">
+
+  <input id="loginPassword" type="password"
+    placeholder="Password लिखें">
+
+  <button type="button" onclick="customerLogin()">
+    Login
+  </button>
+
+  <button type="button" onclick="customerLogout()">
+    Logout
+  </button>
+
+  <p id="loginMessage"></p>
+
+  <div id="myOrders">
+    ऑर्डर देखने के लिए Login करें।
+  </div>
+</section>
 <footer>NKT Food Cart © Neem Ka Thana</footer>
 
 <!-- Setup: replace the two placeholders below with your Supabase Project URL
