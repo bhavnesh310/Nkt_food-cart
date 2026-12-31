@@ -133,17 +133,40 @@ async function loadOrders(){
    card.appendChild(call);
   }
 
-  const status=document.createElement("select");
-  status.innerHTML=`
-   <option value="out_for_delivery">Picked Up / Out for Delivery</option>
-   <option value="delivered">Delivered</option>`;
-  status.value=order.status==="delivered"?"delivered":"out_for_delivery";
-  card.appendChild(status);
+  
+if(order.status==="out_for_delivery"){
 
-  const btn=document.createElement("button");
-  btn.textContent="Update Order Status";
-  btn.onclick=()=>updateStatus(order.id,status.value,btn);
-  card.appendChild(btn);
+ const status=document.createElement("p");
+ status.className="status";
+ status.textContent="🛵 Order Out for Delivery";
+ card.appendChild(status);
+
+ const btn=document.createElement("button");
+ btn.textContent="✅ Mark as Delivered";
+ btn.onclick=()=>updateStatus(order.id,"delivered",btn);
+ card.appendChild(btn);
+
+}else if(order.status==="delivered"){
+
+ const status=document.createElement("p");
+ status.className="status";
+ status.textContent="✅ Order Successfully Delivered";
+ card.appendChild(status);
+
+}else if(order.status==="cancelled"){
+
+ const status=document.createElement("p");
+ status.textContent="❌ यह Order Cancel हो चुका है।";
+ card.appendChild(status);
+
+}else{
+
+ const status=document.createElement("p");
+ status.textContent="⏳ Restaurant से Order Pickup के लिए तैयार होने की प्रतीक्षा है।";
+ card.appendChild(status);
+
+}
+
 
   box.appendChild(card);
  });
