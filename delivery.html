@@ -172,25 +172,43 @@ if(order.status==="out_for_delivery"){
  });
 }
 
+
 async function updateStatus(id,newStatus,btn){
+
  btn.disabled=true;
  btn.textContent="Updating...";
 
- const {error}=await db
-  .from("orders")
-  .update({status:newStatus})
-  .eq("id",id)
-  .eq("delivery_partner_id",currentUser.id);
+ try{
 
- if(error){
-  alert("Update error: "+error.message);
- }else{
-  alert("Order status updated.");
+  const {data,error}=await db
+   .from("orders")
+   .update({status:newStatus})
+   .eq("id",id)
+   .eq("delivery_partner_id",currentUser.id)
+   .select("id,status");
+
+  if(error) throw error;
+
+  if(!data || data.length===0){
+   throw new Error("Order Update नहीं हुआ। Supabase RLS Policy जाँचें।");
+  }
+
+  alert("Order Status सफलतापूर्वक अपडेट हुआ।");
+
   await loadOrders();
+
+ }catch(error){
+
+  console.error(error);
+  alert("Update Error: "+error.message);
+
+  btn.disabled=false;
+  btn.textContent="दोबारा प्रयास करें";
+
  }
- btn.disabled=false;
- btn.textContent="Update Order Status";
+
 }
+
 
 async function logout(){
  await db.auth.signOut();
