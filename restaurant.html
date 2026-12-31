@@ -134,6 +134,20 @@ password
 if(error)throw error;
 
 currentUser=data.user;
+
+const {data:profile,error:profileError}=await db
+.from("profiles")
+.select("role")
+.eq("id",currentUser.id)
+.single();
+
+if(profileError || !profile || profile.role !== "restaurant"){
+  await db.auth.signOut();
+  currentUser=null;
+  msg("यह अकाउंट Restaurant Partner का नहीं है।");
+  return;
+}
+
 await openDashboard();
 
 }catch(error){
