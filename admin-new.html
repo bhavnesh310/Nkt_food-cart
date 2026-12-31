@@ -271,7 +271,22 @@ updateDashboard();
 }
 
 // LOAD STORES
-async function loadStores(){
+// LOAD DELIVERY PARTNERS
+async function loadDeliveryPartners(){
+
+const {data,error}=await db
+.from("profiles")
+.select("id,email,full_name")
+.eq("role","delivery");
+
+if(error){
+showMessage("Delivery Partners Error: "+error.message);
+return;
+}
+
+deliveryPartners=data||[];
+
+}
 
 const box=document.getElementById("storeList");
 
