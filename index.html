@@ -216,7 +216,6 @@ const customerName = document.getElementById("customer").value.trim();
   payment_method: "Cash on Delivery",
   status: "placed"
 };
-      };
       const {data: order, error: orderError} = await supabaseClient
         .from("orders").insert(orderPayload).select("id").single();
       if (orderError) throw orderError;
