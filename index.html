@@ -273,7 +273,10 @@ document.getElementById("orderForm").addEventListener("submit", async function(e
   const message = document.getElementById("message");
   const button = document.getElementById("placeOrderButton");
   if (!cart.length) { message.textContent = "पहले Cart में प्रोडक्ट जोड़ें।"; return; }
-  if (!supabaseClient) { message.textContent = "पहले वेबसाइट में Supabase URL और Publishable key जोड़नी होगी।"; return; }
+  if (!supabaseClient) { message.textContent = "पहले वेबसाइट में Supabase URL और Publishable key जोड़नी होगी।"; return; }if (!currentCustomer) {
+  message.textContent = "ऑर्डर करने से पहले My Orders में Login करें।";
+  return;
+  }
 const customerName = document.getElementById("customer").value.trim();
   const customerPhone = document.getElementById("phone").value.trim();
   const deliveryAddress = document.getElementById("address").value.trim();
@@ -294,7 +297,7 @@ const customerName = document.getElementById("customer").value.trim();
     for (const [storeId, items] of groups.entries()) {
       const storeTotal = items.reduce((sum,p) => sum + Number(p.price)*p.qty, 0);
       const orderPayload = {
-  store_id: storeId,
+  customer_id: currentCustomer.id,sstore_id: storeId,
   customer_name: customerName,
   customer_phone: customerPhone,
   delivery_address: deliveryAddress,
