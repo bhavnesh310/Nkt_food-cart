@@ -297,7 +297,8 @@ const customerName = document.getElementById("customer").value.trim();
     for (const [storeId, items] of groups.entries()) {
       const storeTotal = items.reduce((sum,p) => sum + Number(p.price)*p.qty, 0);
       const orderPayload = {
-  customer_id: currentCustomer.id,sstore_id: storeId,
+  customer_id: currentCustomer.id,
+store_id: storeId,
   customer_name: customerName,
   customer_phone: customerPhone,
   delivery_address: deliveryAddress,
