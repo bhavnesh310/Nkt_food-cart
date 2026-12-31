@@ -49,7 +49,7 @@ button:disabled{opacity:.5}
 
 <script>
 const SUPABASE_URL = "https://tgiudhmemghjafzekzzf.supabase.co";
-const SUPABASE_KEY = "PASTE_YOUR_EXISTING_PUBLISHABLE_KEY_HERE";
+const SUPABASE_KEY = "sb_publishable_w99FhFdW97XbUIYIjrSKRA_Ygsw6nG2";
 const db = supabase.createClient(SUPABASE_URL,SUPABASE_KEY);
 
 let currentUser = null;
@@ -71,7 +71,7 @@ async function login(){
 }
 
 async function loadOrders(){
- const box=document.getElementById("orders");
+ const box=document.getElementById("order");
  const msg=document.getElementById("message");
  box.innerHTML="";
  msg.textContent="Orders load ho rahe hain...";
