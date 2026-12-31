@@ -518,7 +518,24 @@ box.innerHTML=orders.map(o=>`
 <p><b>Subtotal:</b> ₹${money(o.subtotal)}</p>
 <p><b>Total:</b> ₹${money(o.total_amount)}</p>
 <p><b>Payment:</b> ${safe(o.payment_method)}</p>
-<p><b>Status:</b> ${safe(o.status)}</p>
+<p><b>Delivery Partner:</b></p>
+
+<select id="delivery-${safe(o.id)}">
+<option value="">Delivery Partner चुनें</option>
+
+${deliveryPartners.map(d=>`
+<option value="${safe(d.id)}"
+${o.delivery_partner_id===d.id?"selected":""}>
+${safe(d.full_name||"नाम उपलब्ध नहीं")}
+- ${safe(d.phone||"फोन उपलब्ध नहीं")}
+</option>
+`).join("")}
+
+</select>
+
+<button onclick="assignDelivery('${safe(o.id)}')">
+Assign Delivery
+</button>
 <p><b>Order Date:</b> ${safe(o.created_at)}</p>
 
 <div id="items-${safe(o.id)}">Items लोड हो रहे हैं...</div>
