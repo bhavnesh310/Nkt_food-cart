@@ -1,0 +1,198 @@
+
+<!DOCTYPE html>
+<html lang="hi">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>NKT Food Cart - Restaurant Panel</title>
+<script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
+<style>
+*{box-sizing:border-box}
+body{margin:0;font-family:Arial;background:#f3f5f3;color:#222}
+header{background:#147a45;color:white;padding:18px}
+main{max-width:850px;margin:auto;padding:15px}
+.card{background:white;padding:16px;border-radius:12px;margin:15px 0;box-shadow:0 2px 8px #0001}
+input,select{width:100%;padding:12px;margin:8px 0;border:1px solid #ccc;border-radius:8px;font-size:15px}
+button{background:#147a45;color:white;border:0;padding:11px 15px;border-radius:8px;margin:4px}
+.item{border-bottom:1px solid #ddd;padding:12px 0}
+.small{color:#666;font-size:13px}
+.hidden{display:none}
+#message{white-space:pre-wrap;color:#b22}
+</style>
+</head>
+<body>
+<header>
+<h2>🍽️ NKT FOOD CART</h2>
+<p>Restaurant Partner Panel</p>
+</header>
+<main>
+<p id="message"></p>
+
+<section class="card" id="loginBox">
+<h3>Restaurant Login</h3>
+<input id="email" type="email" placeholder="Registered Email">
+<input id="password" type="password" placeholder="Password">
+<button id="loginBtn" onclick="login()">Login</button>
+</section>
+
+<section id="dashboard" class="hidden">
+<div class="card">
+<h3 id="welcome">Restaurant Dashboard</h3>
+<button onclick="loadOrders()">Refresh Orders</button>
+<button onclick="logout()">Logout</button>
+</div>
+
+<div class="card">
+<h3>🏪 मेरी दुकानें</h3>
+<div id="storeList"></div>
+</div>
+
+<div class="card">
+<h3>📦 मेरे Orders</h3>
+<div id="orders">Orders लोड हो रहे हैं...</div>
+</div>
+</section>
+</main>
+
+<script>
+const SUPABASE_URL="https://tgiudhmemghjafzekzzf.supabase.co";
+const SUPABASE_KEY="sb_publishable_w99FhFdW97XbUIYIjrSKRA_Ygsw6nG2";
+const db=window.supabase.createClient(SUPABASE_URL,SUPABASE_KEY);
+
+let currentUser=null;
+let stores=[];
+
+function msg(t,ok=false){
+ const e=document.getElementById("message");
+ e.textContent=t;
+ e.style.color=ok?"#147a45":"#b22";
+}
+function safe(v){
+ return String(v??"").replace(/[&<>"']/g,c=>({
+ "&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"
+ }[c]));
+}
+function money(v){
+ return Number(v||0).toLocaleString("en-IN");
+}
+
+async function login(){
+ const email=document.getElementById("email").value.trim();
+ const password=document.getElementById("password").value;
+ if(!email||!password){msg("Email और Password भरें।");return;}
+
+ const b=document.getElementById("loginBtn");
+ b.disabled=true;
+ b.textContent="Login हो रहा है...";
+ try{
+  const {data,error}=await db.auth.signInWithPassword({email,password});
+  if(error){msg("Login असफल: "+error.message);return;}
+  currentUser=data.user;
+  await openDashboard();
+ }catch(e){msg("Error: "+e.message);}
+ finally{b.disabled=false;b.textContent="Login";}
+}
+
+async function openDashboard(){
+ const {data,error}=await db.from("stores")
+  .select("id,name,owner_id")
+  .eq("owner_id",currentUser.id)
+  .eq("is_active",true);
+
+ if(error){
+  msg("दुकान की जानकारी नहीं मिली: "+error.message);
+  return;
+ }
+ stores=data||[];
+ if(!stores.length){
+  msg("इस अकाउंट से कोई Active दुकान जुड़ी नहीं मिली। Store Owner ID जाँचें।");
+  await db.auth.signOut();
+  currentUser=null;
+  return;
+ }
+
+ document.getElementById("loginBox").classList.add("hidden");
+ document.getElementById("dashboard").classList.remove("hidden");
+ document.getElementById("welcome").textContent=
+  "स्वागत है: "+currentUser.email;
+
+ document.getElementById("storeList").innerHTML=
+  stores.map(s=>`<p>🏪 ${safe(s.name)}</p>`).join("");
+
+ msg("Login सफल हुआ।",true);
+ await loadOrders();
+}
+
+async function loadOrders(){
+ if(!currentUser||!stores.length)return;
+
+ const box=document.getElementById("orders");
+ box.textContent="Orders लोड हो रहे हैं...";
+
+ const ids=stores.map(s=>s.id);
+ const {data:orders,error}=await db.from("orders")
+  .select("*")
+  .in("store_id",ids)
+  .order("created_at",{ascending:false});
+
+ if(error){
+  box.textContent="Orders लोड नहीं हुए: "+error.message;
+  return;
+ }
+ if(!orders||!orders.length){
+  box.textContent="अभी आपकी दुकान पर कोई Order नहीं आया है।";
+  return;
+ }
+
+ const orderIds=orders.map(o=>o.id);
+ const {data:items,error:itemError}=await db.from("order_items")
+  .select("*")
+  .in("order_id",orderIds);
+
+ if(itemError){
+  box.textContent="Order Products लोड नहीं हुए: "+itemError.message;
+  return;
+ }
+
+ box.innerHTML=orders.map(o=>{
+  const shop=stores.find(s=>s.id===o.store_id);
+  const orderItems=(items||[]).filter(i=>i.order_id===o.id);
+
+  return `<div class="item">
+   <h3>Order #${safe(o.order_number||o.id)}</h3>
+   <p><b>दुकान:</b> ${safe(shop?.name)}</p>
+   <p><b>Customer:</b> ${safe(o.customer_name)}</p>
+   <p><b>Phone:</b> ${safe(o.customer_phone)}</p>
+   <p><b>Address:</b> ${safe(o.delivery_address)}</p>
+   <p><b>Products:</b></p>
+   ${orderItems.map(i=>`
+    <p>• ${safe(i.product_name)} — ${safe(i.quantity)} × ₹${money(i.unit_price)}</p>
+   `).join("")||"<p>Product details उपलब्ध नहीं हैं।</p>"}
+   <p><b>Total:</b> ₹${money(o.total_amount)}</p>
+   <p><b>Payment:</b> ${safe(o.payment_method)}</p>
+   <p><b>Status:</b> ${safe(o.status)}</p>
+   <p class="small">${safe(o.created_at)}</p>
+  </div>`;
+ }).join("");
+}
+
+async function logout(){
+ await db.auth.signOut();
+ currentUser=null;
+ stores=[];
+ document.getElementById("dashboard").classList.add("hidden");
+ document.getElementById("loginBox").classList.remove("hidden");
+ document.getElementById("password").value="";
+ msg("Logout सफल हुआ।",true);
+}
+
+db.auth.getSession().then(async ({data,error})=>{
+ if(error){msg(error.message);return;}
+ if(data.session){
+  currentUser=data.session.user;
+  await openDashboard();
+ }
+});
+</script>
+</body>
+</html>
