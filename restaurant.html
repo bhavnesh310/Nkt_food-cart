@@ -432,7 +432,7 @@ const {data:profile,error:profileError}=await db
 .eq("id",currentUser.id)
 .single();
 
-if(profileError || !profile || profile.role !== "restaurant"){
+if(profileError || !profile || (profile.role !== "restaurant" && profile.role !== "admin")){
 await db.auth.signOut();
 currentUser=null;
 msg("Restaurant Partner अकाउंट से Login करें।");
