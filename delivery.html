@@ -244,7 +244,17 @@ db.auth.getSession().then(async ({data,error}) => {
  if(data.session){
 
   currentUser=data.session.user;
+const {data:profile,error:profileError}=await db
+.from("profiles")
+.select("role")
+.eq("id",currentUser.id)
+.maybeSingle();
 
+if(profileError || !profile || profile.role!=="delivery"){
+await db.auth.signOut();
+currentUser=null;
+return;
+}
   document.getElementById("loginBox").classList.add("hidden");
 
   document.getElementById("dashboard").classList.remove("hidden");
