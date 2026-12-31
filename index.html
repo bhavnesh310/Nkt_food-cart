@@ -99,7 +99,72 @@ let shops = [];
 let products = [];
 let selectedShop = "all";
 let cart = [];
-let currentCustomer = null;
+let currentCustomer = null;async function customerLogin() {
+  const email = document.getElementById("loginEmail").value.trim();
+  const password = document.getElementById("loginPassword").value;
+  const msg = document.getElementById("loginMessage");
+
+  if (!email || !password) {
+    msg.textContent = "Gmail और Password लिखें।";
+    return;
+  }
+
+  const { data, error } = await supabaseClient.auth.signInWithPassword({
+    email,
+    password
+  });
+
+  if (error) {
+    msg.textContent = "Login नहीं हुआ: " + error.message;
+    return;
+  }
+
+  currentCustomer = data.user;
+  msg.textContent = "Login सफल हुआ।";
+  await loadMyOrders();
+}
+
+async function customerLogout() {
+  await supabaseClient.auth.signOut();
+  currentCustomer = null;
+  document.getElementById("loginMessage").textContent = "Logout सफल हुआ।";
+  document.getElementById("myOrders").textContent = "ऑर्डर देखने के लिए Login करें।";
+}
+
+async function loadMyOrders() {
+  const box = document.getElementById("myOrders");
+
+  if (!currentCustomer) {
+    box.textContent = "ऑर्डर देखने के लिए Login करें।";
+    return;
+  }
+
+  const { data, error } = await supabaseClient
+    .from("orders")
+    .select("id,customer_name,total_amount,payment_method,status,created_at")
+    .eq("customer_id", currentCustomer.id)
+    .order("created_at", { ascending: false });
+
+  if (error) {
+    box.textContent = "Orders लोड नहीं हुए: " + error.message;
+    return;
+  }
+
+  if (!data || data.length === 0) {
+    box.textContent = "अभी आपका कोई ऑर्डर नहीं मिला।";
+    return;
+  }
+
+  box.innerHTML = data.map(order => `
+    <div class="cart-item">
+      <h3>Order #${escapeHtml(order.id)}</h3>
+      <p>नाम: ${escapeHtml(order.customer_name)}</p>
+      <p>कुल: ₹${money(order.total_amount)}</p>
+      <p>Payment: ${escapeHtml(order.payment_method)}</p>
+      <p>Status: ${escapeHtml(order.status)}</p>
+    </div>
+  `).join("");
+    }
 function setStatus(message) {
   document.getElementById("connectionStatus").textContent = message;
 }
