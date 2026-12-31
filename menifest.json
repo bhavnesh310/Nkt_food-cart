@@ -1,0 +1,19 @@
+{
+  "name": "NKT Food Cart",
+  "short_name": "NKT Cart",
+  "description": "Neem Ka Thana Food, Grocery and Daily Needs",
+  "start_url": "./index.html",
+  "scope": "./",
+  "display": "standalone",
+  "orientation": "portrait",
+  "background_color": "#f5f7f5",
+  "theme_color": "#147a45",
+  "icons": [
+    {
+      "src": "./icon.png",
+      "sizes": "512x512",
+      "type": "image/png",
+      "purpose": "any"
+    }
+  ]
+}
