@@ -580,7 +580,39 @@ box.innerHTML="<b>Products:</b>"+(data||[]).map(p=>`
 — ₹${money(Number(p.unit_price)*Number(p.quantity))}</p>
 `).join("");
 }
+// ASSIGN DELIVERY PARTNER
+async function assignDelivery(id){
 
+const select=document.getElementById("delivery-"+id);
+
+if(!select || !select.value){
+showMessage("पहले Delivery Partner चुनें।");
+return;
+}
+
+const {data,error}=await db
+.from("orders")
+.update({
+delivery_partner_id:select.value
+})
+.eq("id",id)
+.select("id,delivery_partner_id");
+
+if(error){
+showMessage("Delivery Assign नहीं हुआ: "+error.message);
+return;
+}
+
+if(!data || data.length===0){
+showMessage("Order Assign नहीं हुआ। RLS Policy जाँचें।");
+return;
+}
+
+showMessage("Delivery Partner सफलतापूर्वक Assign हो गया।","success");
+
+await loadOrders();
+
+}
 // UPDATE ORDER STATUS
 async function updateStatus(id){
 
