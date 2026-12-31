@@ -422,7 +422,22 @@ return;
 }
 
 if(data.session){
+
 currentUser=data.session.user;
+
+const {data:profile,error:profileError}=await db
+.from("profiles")
+.select("role")
+.eq("id",currentUser.id)
+.single();
+
+if(profileError || !profile || profile.role !== "restaurant"){
+await db.auth.signOut();
+currentUser=null;
+msg("Restaurant Partner अकाउंट से Login करें।");
+return;
+}
+
 await openDashboard();
 }
 
