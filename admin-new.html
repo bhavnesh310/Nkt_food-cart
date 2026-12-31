@@ -265,6 +265,7 @@ async function refreshAll(){
 if(!currentUser)return;
 
 await loadStores();
+await loadDeliveryPartners();
 await loadProducts();
 await loadOrders();
 updateDashboard();
