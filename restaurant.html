@@ -74,8 +74,10 @@ style="width:100%;padding:12px;margin:8px 0;border:1px solid #ccc;border-radius:
 <option value="Vegetables">Vegetables</option>
 
 </select>
+</select>
+
 <input id="regAddress" placeholder="दुकान का पूरा पता">
-<input id="regBusiness" placeholder="दुकान का नाम">
+
 <button id="registerBtn" onclick="registerPartner()">
 Register as Partner
 </button>
@@ -209,7 +211,8 @@ const email = document.getElementById("regEmail").value.trim();
 const phone = document.getElementById("regPhone").value.trim();
 const password = document.getElementById("regPassword").value;
 const business = document.getElementById("regBusiness").value.trim();
-const storeType = document.getElementById("regStoreType").value;const address = document.getElementById("regAddress").value.trim();
+const storeType = document.getElementById("regStoreType").value;
+const address = document.getElementById("regAddress").value.trim();
 
 const button = document.getElementById("registerBtn");
 
