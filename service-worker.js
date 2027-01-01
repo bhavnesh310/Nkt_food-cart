@@ -1,4 +1,4 @@
-const CACHE_NAME = "nkt-food-cart-v1";
+const CACHE_NAME = "nkt-customer-app-v2";
 
 const APP_FILES = [
   "./",
