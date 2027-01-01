@@ -257,7 +257,279 @@ msg("Login सफल हुआ।",true);
 
 await loadOrders();
 }
+// PRODUCT MANAGEMENT
 
+let productRows = [];
+
+function resetProductForm(){
+  document.getElementById("productForm").reset();
+  document.getElementById("productId").value = "";
+  document.getElementById("productStock").value = "0";
+  document.getElementById("saveProductBtn").textContent = "Add Product";
+}
+
+function fillStoreOptions(){
+  const select = document.getElementById("productStore");
+
+  select.innerHTML = stores.map(s =>
+    `<option value="${safe(s.id)}">${safe(s.name)}</option>`
+  ).join("");
+}
+
+async function loadProducts(){
+
+  if(!currentUser || !stores.length)return;
+
+  const box = document.getElementById("productList");
+  box.textContent = "Products लोड हो रहे हैं...";
+
+  const storeIds = stores.map(s => s.id);
+
+  const {data,error} = await db
+    .from("products")
+    .select("id,name,price,store_id,description,image_url,is_available,approval_status,stock")
+    .in("store_id",storeIds)
+    .order("created_at",{ascending:false});
+
+  if(error){
+    box.textContent = "Products लोड नहीं हुए: " + error.message;
+    return;
+  }
+
+  productRows = data || [];
+
+  if(!productRows.length){
+    box.textContent = "अभी कोई Product नहीं है।";
+    return;
+  }
+
+  box.innerHTML = productRows.map(p => {
+
+    const status =
+      p.approval_status === "approved" ? "Approved" :
+      p.approval_status === "rejected" ? "Rejected" :
+      "Pending Approval";
+
+    return `
+      <div class="item">
+
+        ${p.image_url ? `
+        <img src="${safe(p.image_url)}"
+        style="width:130px;height:100px;object-fit:cover;border-radius:8px">
+        ` : ""}
+
+        <h3>${safe(p.name)}</h3>
+
+        <p>कीमत: ₹${money(p.price)}</p>
+
+        <p>Stock: ${safe(p.stock)}</p>
+
+        <p>Approval: <b>${status}</b></p>
+
+        <p>उपलब्धता:
+        ${p.is_available ? "Available" : "Unavailable"}
+        </p>
+
+        <div class="actions">
+
+          <button onclick="editProduct('${safe(p.id)}')">
+          Edit
+          </button>
+
+          <button class="prepare"
+          onclick="toggleProductAvailability('${safe(p.id)}',${!p.is_available})">
+          ${p.is_available ? "Unavailable करें" : "Available करें"}
+          </button>
+
+        </div>
+
+      </div>
+    `;
+
+  }).join("");
+}
+
+function editProduct(id){
+
+  const p = productRows.find(
+    x => String(x.id) === String(id)
+  );
+
+  if(!p)return;
+
+  document.getElementById("productId").value = p.id;
+  document.getElementById("productStore").value = p.store_id;
+  document.getElementById("productName").value = p.name || "";
+  document.getElementById("productPrice").value = p.price ?? "";
+  document.getElementById("productStock").value = p.stock ?? 0;
+  document.getElementById("productDescription").value = p.description || "";
+
+  document.getElementById("productImage").value = "";
+
+  document.getElementById("saveProductBtn").textContent = "Save Changes";
+
+  document.getElementById("productForm")
+  .scrollIntoView({behavior:"smooth"});
+}
+
+async function uploadProductImage(file,storeId){
+
+  if(!file)return null;
+
+  if(!file.type.startsWith("image/")){
+    throw new Error("कृपया Image File चुनें।");
+  }
+
+  if(file.size > 5 * 1024 * 1024){
+    throw new Error("फोटो 5 MB से छोटी रखें।");
+  }
+
+  const cleanName = file.name
+  .toLowerCase()
+  .replace(/[^a-z0-9._-]/g,"-");
+
+  const path = storeId + "/" +
+  Date.now() + "-" + cleanName;
+
+  const {error} = await db.storage
+  .from("product_image")
+  .upload(path,file,{
+    cacheControl:"3600",
+    upsert:false
+  });
+
+  if(error)throw error;
+
+  const {data} = db.storage
+  .from("product_image")
+  .getPublicUrl(path);
+
+  return data.publicUrl;
+}
+
+document.getElementById("productForm")
+.addEventListener("submit",async function(e){
+
+  e.preventDefault();
+
+  if(!currentUser || !stores.length){
+    msg("पहले Restaurant Login करें।");
+    return;
+  }
+
+  const id = document.getElementById("productId").value;
+
+  const storeId = document.getElementById("productStore").value;
+
+  const button = document.getElementById("saveProductBtn");
+
+  button.disabled = true;
+  button.textContent = "Saving...";
+
+  try{
+
+    const payload = {
+
+      name:document.getElementById("productName").value.trim(),
+
+      price:Number(document.getElementById("productPrice").value),
+
+      store_id:storeId,
+
+      description:document.getElementById("productDescription").value.trim() || null,
+
+      stock:Number(document.getElementById("productStock").value),
+
+      is_available:true
+    };
+
+    if(!payload.name ||
+       !Number.isFinite(payload.price) ||
+       payload.price < 0 ||
+       !Number.isInteger(payload.stock) ||
+       payload.stock < 0){
+
+      throw new Error("सही Product Name, Price और Stock भरें।");
+    }
+
+    const file = document.getElementById("productImage").files[0];
+
+    if(file){
+      payload.image_url = await uploadProductImage(file,storeId);
+    }
+
+    if(id){
+
+      const {error} = await db
+      .from("products")
+      .update(payload)
+      .eq("id",id)
+      .eq("store_id",storeId);
+
+      if(error)throw error;
+
+      msg("Product सफलतापूर्वक Update हुआ।",true);
+
+    }else{
+
+      payload.approval_status = "pending";
+
+      const {error} = await db
+      .from("products")
+      .insert(payload);
+
+      if(error)throw error;
+
+      msg("नया Product Approval के लिए भेज दिया गया।",true);
+    }
+
+    resetProductForm();
+
+    await loadProducts();
+
+  }catch(error){
+
+    msg("Product Save नहीं हुआ: " + error.message);
+
+  }finally{
+
+    button.disabled = false;
+
+    button.textContent =
+    document.getElementById("productId").value
+    ? "Save Changes"
+    : "Add Product";
+  }
+
+});
+
+async function toggleProductAvailability(id,available){
+
+  const p = productRows.find(
+    x => String(x.id) === String(id)
+  );
+
+  if(!p)return;
+
+  const {data,error} = await db
+  .from("products")
+  .update({is_available:available})
+  .eq("id",id)
+  .eq("store_id",p.store_id)
+  .select("id");
+
+  if(error || !data?.length){
+
+    msg("Availability Update नहीं हुआ: " +
+    (error?.message || "Permission जाँचें।"));
+
+    return;
+  }
+
+  msg("Product Availability Update हो गई।",true);
+
+  await loadProducts();
+       }
 // LOAD ORDERS
 
 async function loadOrders(){
