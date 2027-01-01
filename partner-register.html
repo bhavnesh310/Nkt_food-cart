@@ -102,3 +102,75 @@ type==="restaurant" ? "block" : "none";
 
 }
 </script>
+async function registerPartner(){
+
+const type=document.getElementById("partnerType").value;
+const fullName=document.getElementById("fullName").value.trim();
+const phone=document.getElementById("phone").value.trim();
+const email=document.getElementById("email").value.trim();
+const password=document.getElementById("password").value;
+
+const businessName=document.getElementById("businessName").value.trim();
+const address=document.getElementById("address").value.trim();
+
+const message=document.getElementById("message");
+
+if(!fullName || !phone || !email || !password){
+message.textContent="सभी जरूरी जानकारी भरें।";
+return;
+}
+
+if(password.length<6){
+message.textContent="Password कम से कम 6 अक्षर का होना चाहिए।";
+return;
+}
+
+if(type==="restaurant" && (!businessName || !address)){
+message.textContent="Restaurant का नाम और पता भरें।";
+return;
+}
+
+message.textContent="Registration हो रहा है...";
+
+const {data,error}=await db.auth.signUp({
+email:email,
+password:password,
+options:{
+data:{
+full_name:fullName,
+phone:phone
+}
+}
+});
+
+if(error){
+message.textContent="Registration Error: "+error.message;
+return;
+}
+
+if(!data.user){
+message.textContent="Registration पूरा नहीं हुआ।";
+return;
+}
+
+const {error:appError}=await db
+.from("partner_applications")
+.insert({
+applicant_id:data.user.id,
+partner_type:type,
+full_name:fullName,
+phone:phone,
+business_name:type==="restaurant"?businessName:null,
+address:type==="restaurant"?address:null,
+status:"pending"
+});
+
+if(appError){
+message.textContent="Application Error: "+appError.message;
+return;
+}
+
+message.textContent="आपका आवेदन सफलतापूर्वक जमा हो गया है। Owner की मंजूरी का इंतजार करें।";
+
+}</body>
+</html>
