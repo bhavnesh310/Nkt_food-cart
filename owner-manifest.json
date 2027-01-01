@@ -4,7 +4,7 @@
   "short_name": "NKT Owner",
   "description": "Private Owner Control for NKT Food Cart",
   "start_url": "./owner-control.html",
-  "scope": "./",
+  "scope": "./owner-control.html",
   "display": "standalone",
   "orientation": "portrait",
   "background_color": "#f3f5f7",
