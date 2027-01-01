@@ -227,7 +227,11 @@ async function connectAndLoad() {
   try {
     const [storeResult, productResult] = await Promise.all([
       supabaseClient.from("stores").select("id,name,store_type,address,is_active").eq("is_active", true).order("name"),
-      supabaseClient.from("products").select("id,name,price,store_id,description,image_url,is_available").eq("is_available", true).order("name")
+      supabaseClient.from("products")
+  .select("id,name,price,store_id,description,image_url,is_available,approval_status")
+  .eq("is_available", true)
+  .eq("approval_status", "approved")
+  .order("name")
     ]);
     if (storeResult.error) throw new Error("दुकानें: " + storeResult.error.message);
     if (productResult.error) throw new Error("प्रोडक्ट: " + productResult.error.message);
