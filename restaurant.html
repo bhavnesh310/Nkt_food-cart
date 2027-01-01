@@ -63,7 +63,17 @@ button:disabled{opacity:.5;cursor:not-allowed}
 placeholder="Password (कम से कम 6 अक्षर)">
 
 <input id="regBusiness" placeholder="दुकान का नाम">
+<select id="regStoreType" required
+style="width:100%;padding:12px;margin:8px 0;border:1px solid #ccc;border-radius:8px">
 
+<option value="">दुकान की Category चुनें</option>
+<option value="Bakery">Bakery</option>
+<option value="Daily Needs">Daily Needs</option>
+<option value="Fast Food">Fast Food</option>
+<option value="Grocery">Grocery</option>
+<option value="Vegetables">Vegetables</option>
+
+</select>
 <input id="regAddress" placeholder="दुकान का पूरा पता">
 <input id="regBusiness" placeholder="दुकान का नाम">
 <button id="registerBtn" onclick="registerPartner()">
