@@ -282,6 +282,41 @@ await loadDeliveryPartners();
 await loadProducts();
 await loadOrders();
 updateDashboard();
+}// APPROVE / REJECT PARTNER
+async function reviewPartner(applicationId, decision){
+
+    const action = decision === "approved" ? "Approve" : "Reject";
+
+    if(!confirm("क्या आप यह Application " + action + " करना चाहते हैं?")){
+        return;
+    }
+
+    const note = prompt("Review Note (वैकल्पिक):") || "";
+
+    try{
+
+        const {data,error} = await db.rpc(
+            "admin_review_partner_application",
+            {
+                p_application_id: applicationId,
+                p_decision: decision,
+                p_review_note: note
+            }
+        );
+
+        if(error) throw error;
+
+        showMessage(data || "Application अपडेट हो गया।","success");
+
+        await loadPartnerApplications();
+        await loadStores();
+        await loadDeliveryPartners();
+
+    }catch(error){
+
+        showMessage("Review Error: " + error.message);
+
+    }
 }
 // LOAD PARTNER APPLICATIONS
 async function loadPartnerApplications(){
