@@ -138,7 +138,10 @@ password:password,
 options:{
 data:{
 full_name:fullName,
-phone:phone
+phone:phone,
+partner_type:type,
+business_name:type==="restaurant"?businessName:null,
+address:type==="restaurant"?address:null
 }
 }
 });
@@ -153,22 +156,8 @@ message.textContent="Registration पूरा नहीं हुआ।";
 return;
 }
 
-const {error:appError}=await db
-.from("partner_applications")
-.insert({
-applicant_id:data.user.id,
-partner_type:type,
-full_name:fullName,
-phone:phone,
-business_name:type==="restaurant"?businessName:null,
-address:type==="restaurant"?address:null,
-status:"pending"
-});
-
-if(appError){
-message.textContent="Application Error: "+appError.message;
-return;
-}
+message.textContent=
+"आपका आवेदन जमा हो गया है। Email Verification करके Owner की मंजूरी का इंतजार करें।";
 
 message.textContent="आपका आवेदन सफलतापूर्वक जमा हो गया है। Owner की मंजूरी का इंतजार करें।";
 
