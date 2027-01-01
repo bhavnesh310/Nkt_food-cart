@@ -266,5 +266,13 @@ return;
 
 });
 </script>
-</body>
+<script>
+if ("serviceWorker" in navigator) {
+  window.addEventListener("load", () => {
+    navigator.serviceWorker.register("./delivery-service-worker.js", {
+      scope: "./delivery.html"
+    }).catch(error => console.error(error));
+  });
+}
+</script></body>
 </html>
