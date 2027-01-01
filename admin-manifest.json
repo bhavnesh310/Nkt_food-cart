@@ -1,0 +1,24 @@
+{
+  "id": "./admin-app",
+  "name": "NKT Admin Panel",
+  "short_name": "NKT Admin",
+  "description": "NKT Food Cart Admin App",
+  "start_url": "./admin-new.html",
+  "scope": "./admin-new.html",
+  "display": "standalone",
+  "orientation": "portrait",
+  "background_color": "#f3f5f7",
+  "theme_color": "#147a45",
+  "icons": [
+    {
+      "src": "./icon-192.png",
+      "sizes": "192x192",
+      "type": "image/png"
+    },
+    {
+      "src": "./icon.png",
+      "sizes": "512x512",
+      "type": "image/png"
+    }
+  ]
+}
