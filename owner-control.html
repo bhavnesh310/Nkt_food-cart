@@ -747,5 +747,13 @@ await checkAdmin();
 }
 });
 </script>
-</body>
+<script>
+if ("serviceWorker" in navigator) {
+  window.addEventListener("load", () => {
+    navigator.serviceWorker.register("./owner-service-worker.js", {
+      scope: "./owner-control.html"
+    }).catch(error => console.error(error));
+  });
+}
+</script></body>
 </html>
