@@ -190,7 +190,84 @@ return String(value??"").replace(/[&<>"']/g,c=>({
 function money(value){
 return Number(value||0).toLocaleString("en-IN");
 }
+// PARTNER REGISTRATION
 
+async function registerPartner(){
+
+const name = document.getElementById("regName").value.trim();
+const email = document.getElementById("regEmail").value.trim();
+const phone = document.getElementById("regPhone").value.trim();
+const password = document.getElementById("regPassword").value;
+const business = document.getElementById("regBusiness").value.trim();
+const address = document.getElementById("regAddress").value.trim();
+
+const button = document.getElementById("registerBtn");
+
+if(!name || !email || !phone || !password || !business || !address){
+    msg("सभी जानकारी भरना जरूरी है।");
+    return;
+}
+
+if(password.length < 6){
+    msg("Password कम से कम 6 अक्षर का होना चाहिए।");
+    return;
+}
+
+if(!/^[0-9]{10}$/.test(phone)){
+    msg("10 अंकों का मोबाइल नंबर भरें।");
+    return;
+}
+
+button.disabled = true;
+button.textContent = "Registration हो रहा है...";
+
+try{
+
+    const {data,error} = await db.auth.signUp({
+
+        email: email,
+        password: password,
+
+        options: {
+            data: {
+                partner_type: "restaurant",
+                full_name: name,
+                phone: phone,
+                business_name: business,
+                address: address
+            }
+        }
+
+    });
+
+    if(error) throw error;
+
+    if(data.session){
+        await db.auth.signOut();
+    }
+
+    document.getElementById("regPassword").value = "";
+
+    msg(
+        "Registration सफल हुआ! आपका आवेदन Admin Approval के लिए Pending है। Email Verification माँगा जाए तो पहले Email Verify करें।",
+        true
+    );
+
+    button.textContent = "Registration Submitted";
+
+}catch(error){
+
+    msg("Registration असफल: " + error.message);
+
+    button.textContent = "Register as Partner";
+
+}finally{
+
+    button.disabled = false;
+
+}
+
+}
 // LOGIN
 
 async function login(){
