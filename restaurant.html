@@ -445,6 +445,14 @@ await openDashboard();
 });
 
 </script>
-</body>
+<script>
+if ("serviceWorker" in navigator) {
+  window.addEventListener("load", () => {
+    navigator.serviceWorker.register("./restaurant-service-worker.js", {
+      scope: "./restaurant.html"
+    }).catch(error => console.error(error));
+  });
+}
+</script></body>
 </html>
 
