@@ -1,0 +1,81 @@
+<!DOCTYPE html>
+<html lang="hi">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>NKT Partner Registration</title>
+
+<style>
+body{
+font-family:Arial,sans-serif;
+background:#f3f4f6;
+margin:0;
+padding:20px;
+}
+.container{
+max-width:450px;
+margin:30px auto;
+background:white;
+padding:22px;
+border-radius:12px;
+box-shadow:0 2px 12px #ddd;
+}
+h2{text-align:center;color:#222;}
+input,select,button{
+width:100%;
+padding:12px;
+margin:9px 0;
+box-sizing:border-box;
+border:1px solid #ccc;
+border-radius:7px;
+font-size:15px;
+}
+button{
+background:#087b45;
+color:white;
+border:0;
+font-weight:bold;
+}
+#message{
+margin-top:12px;
+text-align:center;
+}
+.hidden{display:none;}
+</style>
+</head>
+
+<body>
+
+<div class="container">
+
+<h2>NKT Partner Registration</h2>
+
+<p>अपना Partner Type चुनें:</p>
+
+<select id="partnerType" onchange="changeForm()">
+<option value="restaurant">Restaurant Partner</option>
+<option value="delivery">Delivery Partner</option>
+</select>
+
+<div id="registrationForm">
+
+<input id="fullName" placeholder="पूरा नाम">
+
+<input id="phone" type="tel" placeholder="मोबाइल नंबर">
+
+<div id="restaurantFields">
+<input id="businessName" placeholder="दुकान / Restaurant का नाम">
+<input id="address" placeholder="दुकान का पूरा पता">
+</div>
+
+<input id="email" type="email" placeholder="Email Address">
+
+<input id="password" type="password" placeholder="Password (कम से कम 6 अक्षर)">
+
+<button onclick="registerPartner()">Submit Application</button>
+
+</div>
+
+<div id="message"></div>
+
+</div>
