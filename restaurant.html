@@ -57,7 +57,64 @@ button:disabled{opacity:.5;cursor:not-allowed}
 <button onclick="loadOrders()">Refresh Orders</button>
 <button onclick="logout()">Logout</button>
 </div>
+<!-- PRODUCT MANAGEMENT -->
 
+<div class="card">
+<h3>🛒 Product Management</h3>
+
+<form id="productForm">
+
+<input type="hidden" id="productId">
+
+<label>दुकान चुनें</label>
+<select id="productStore" required
+style="width:100%;padding:12px;margin:8px 0">
+</select>
+
+<input id="productName"
+placeholder="Product Name" required>
+
+<input id="productPrice"
+type="number" min="0" step="0.01"
+placeholder="Selling Price ₹" required>
+
+<input id="productStock"
+type="number" min="0" step="1"
+placeholder="Stock Quantity" value="0" required>
+
+<input id="productDescription"
+placeholder="Product Description">
+
+<label>Product Photo</label>
+<input id="productImage"
+type="file" accept="image/*">
+
+<div class="actions">
+
+<button type="submit" id="saveProductBtn">
+Add Product
+</button>
+
+<button type="button" class="prepare"
+onclick="resetProductForm()">
+Clear
+</button>
+
+</div>
+</form>
+</div>
+
+<div class="card">
+<h3>📋 मेरे Products</h3>
+
+<button type="button" onclick="loadProducts()">
+Refresh Products
+</button>
+
+<div id="productList">
+Products लोड हो रहे हैं...
+</div>
+</div>
 <div class="card">
 <h3>🏪 मेरी दुकानें</h3>
 <div id="storeList"></div>
