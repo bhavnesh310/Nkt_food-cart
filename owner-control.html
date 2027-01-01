@@ -122,7 +122,12 @@ Product Available
 <h3>🏪 Store Management</h3>
 <div id="storeList">Loading...</div>
 </section>
-
+<section id="partners" class="page hidden">
+<h3>🤝 Partner Management</h3>
+<p class="small">Restaurant और Delivery Partner के आवेदन यहाँ approve या reject करें।</p>
+<button onclick="loadPartnerApplications()">Refresh Applications</button>
+<div id="partnerApplications">Applications लोड हो रहे हैं...</div>
+</section>
 </section>
 </main>
 
@@ -591,7 +596,145 @@ orders.slice(0,5).map(o=>`
 — ₹${money(o.total_amount)}</p>
 `).join("")||"अभी कोई Order नहीं है।";
 }
+// PARTNER APPLICATIONS
+async function loadPartnerApplications(){
 
+const box=document.getElementById("partnerApplications");
+
+box.innerHTML="Applications लोड हो रहे हैं...";
+
+const {data,error}=await db
+.from("partner_applications")
+.select("*")
+.order("created_at",{ascending:false});
+
+if(error){
+box.innerHTML="Error: "+safe(error.message);
+return;
+}
+
+if(!data || data.length===0){
+box.innerHTML="अभी कोई Partner Application नहीं आई है।";
+return;
+}
+
+box.innerHTML=data.map(a=>`
+
+<div class="card">
+
+<h3>${safe(a.full_name)}</h3>
+
+<p>Partner Type: ${safe(a.partner_type)}</p>
+<p>Phone: ${safe(a.phone)}</p>
+<p>Status: <b>${safe(a.status)}</b></p>
+
+${a.partner_type==="restaurant" ? `
+<p>Business: ${safe(a.business_name)}</p>
+<p>Address: ${safe(a.address)}</p>
+
+${a.status==="pending" ? `
+<label>Existing Store चुनें:</label>
+<select id="existingStore_${safe(a.id)}">
+<option value="">नया Store बनाएँ</option>
+${stores.filter(s=>s.is_active).map(s=>`
+<option value="${safe(s.id)}">${safe(s.name)}</option>
+`).join("")}
+</select>
+
+<input id="newStoreType_${safe(a.id)}"
+placeholder="नए Store का Type लिखें">
+` : ""}
+` : ""}
+
+${a.status==="pending" ? `
+<button onclick="approvePartner('${safe(a.id)}','${safe(a.partner_type)}')">
+Approve
+</button>
+
+<button class="secondary"
+onclick="rejectPartner('${safe(a.id)}')">
+Reject
+</button>
+` : ""}
+
+</div>
+
+`).join("");
+
+  }// APPROVE PARTNER
+async function approvePartner(id,type){
+
+let storeId=null;
+let newStoreType=null;
+
+if(type==="restaurant"){
+
+storeId=document.getElementById("existingStore_"+id).value;
+
+newStoreType=document.getElementById("newStoreType_"+id).value.trim();
+
+if(!storeId && !newStoreType){
+alert("Existing Store चुनें या नए Store का Type लिखें।");
+return;
+}
+
+if(storeId && newStoreType){
+alert("Existing Store और New Store में से केवल एक चुनें।");
+return;
+}
+
+}
+
+const {data,error}=await db.rpc(
+"approve_partner_application",
+{
+p_application_id:id,
+p_store_id:storeId,
+p_new_store_type:newStoreType
+}
+);
+
+if(error){
+alert("Approval Error: "+error.message);
+return;
+}
+
+alert("Partner सफलतापूर्वक Approve हो गया।");
+
+await loadStores();
+await loadDeliveryPartners();
+await loadPartnerApplications();
+
+}
+
+
+// REJECT PARTNER
+async function rejectPartner(id){
+
+if(!confirm("क्या आप इस Partner Application को Reject करना चाहते हैं?")){
+return;
+}
+
+const {error}=await db
+.from("partner_applications")
+.update({
+status:"rejected",
+reviewed_at:new Date().toISOString(),
+reviewed_by:currentUser.id
+})
+.eq("id",id)
+.eq("status","pending");
+
+if(error){
+alert("Reject Error: "+error.message);
+return;
+}
+
+alert("Application Reject हो गई।");
+
+await loadPartnerApplications();
+
+  }
 // RESTORE SESSION
 db.auth.getSession().then(async ({data,error})=>{
 if(error){
