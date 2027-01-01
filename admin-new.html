@@ -668,5 +668,13 @@ await checkAdmin();
 });
 
 </script>
-</body>
+<script>
+if ("serviceWorker" in navigator) {
+  window.addEventListener("load", () => {
+    navigator.serviceWorker.register("./admin-service-worker.js", {
+      scope: "./admin-new.html"
+    }).catch(error => console.error(error));
+  });
+}
+</script></body>
 </html>
