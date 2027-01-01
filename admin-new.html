@@ -283,7 +283,51 @@ await loadProducts();
 await loadOrders();
 updateDashboard();
 }
+// LOAD PARTNER APPLICATIONS
+async function loadPartnerApplications(){
 
+const box = document.getElementById("partnerApplicationList");
+
+box.textContent = "Applications लोड हो रहे हैं...";
+
+const {data,error} = await db
+.from("partner_applications")
+.select("*")
+.eq("status","pending")
+.order("created_at",{ascending:false});
+
+if(error){
+box.textContent = "Error: " + error.message;
+return;
+}
+
+if(!data || data.length === 0){
+box.textContent = "कोई Pending Application नहीं है।";
+return;
+}
+
+box.innerHTML = data.map(a => `
+<div class="item">
+<h3>${safe(a.full_name)}</h3>
+
+<p>Mobile: ${safe(a.phone)}</p>
+<p>Partner Type: ${safe(a.partner_type)}</p>
+<p>Business: ${safe(a.business_name || "-")}</p>
+<p>Category: ${safe(a.store_type || "-")}</p>
+<p>Address: ${safe(a.address || "-")}</p>
+
+<button onclick="reviewPartner('${safe(a.id)}','approved')">
+Approve
+</button>
+
+<button class="danger"
+onclick="reviewPartner('${safe(a.id)}','rejected')">
+Reject
+</button>
+</div>
+`).join("");
+
+}
 // LOAD STORES
 // LOAD DELIVERY PARTNERS
 async function loadDeliveryPartners(){
