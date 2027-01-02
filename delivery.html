@@ -184,7 +184,39 @@ if(order.status==="out_for_delivery"){
  });
 }
 
+async function pickupOrder(id, btn) {
 
+  btn.disabled = true;
+  btn.textContent = "Pickup हो रहा है...";
+
+  try {
+    const { data, error } = await db
+      .from("orders")
+      .update({
+        status: "out_for_delivery",
+        picked_up_at: new Date().toISOString()
+      })
+      .eq("id", id)
+      .eq("delivery_partner_id", currentUser.id)
+      .eq("status", "preparing")
+      .not("packed_at", "is", null)
+      .select("id");
+
+    if (error) throw error;
+
+    if (!data || data.length === 0) {
+      throw new Error("Order अभी Pickup के लिए तैयार नहीं है।");
+    }
+
+    alert("Order Pickup हो गया। अब Delivery शुरू करें।");
+    await loadOrders();
+
+  } catch (error) {
+    alert("Pickup नहीं हुआ: " + error.message);
+    btn.disabled = false;
+    btn.textContent = "Pickup Order";
+  }
+}
 async function updateStatus(id,newStatus,btn){
 
  btn.disabled=true;
