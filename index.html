@@ -63,7 +63,11 @@ style="margin-top:12px;background:#fff;color:#147a45;font-weight:bold;">
 <input id="customer" placeholder="आपका पूरा नाम" required>
 <input id="phone" placeholder="मोबाइल नंबर" type="tel" pattern="[0-9]{10}" maxlength="10" required>
 <textarea id="address" placeholder="पूरा डिलीवरी पता" required></textarea>
-<p><b>Payment Method:</b> Cash on Delivery (सामान मिलने पर भुगतान)</p>
+<button type="button" onclick="getCustomerLocation()">
+  📍 मेरी वर्तमान लोकेशन लें
+</button>
+
+<p id="locationMessage"></p><p><b>Payment Method:</b> Cash on Delivery (सामान मिलने पर भुगतान)</p>
 <button type="submit" id="placeOrderButton">Place Order</button>
 </form>
 <p id="message" role="status"></p>
@@ -136,7 +140,44 @@ if (
   window.matchMedia("(display-mode: standalone)").matches ||
   window.navigator.standalone === true
 ) {
-  installButton.hidden = true;
+  installButton.hidden = true;function getCustomerLocation() {
+
+  const msg = document.getElementById("locationMessage");
+
+  if (!navigator.geolocation) {
+    msg.textContent = "आपके फोन में GPS उपलब्ध नहीं है।";
+    return;
+  }
+
+  msg.textContent = "लोकेशन प्राप्त की जा रही है...";
+
+  navigator.geolocation.getCurrentPosition(
+
+    position => {
+
+      customerLatitude = position.coords.latitude;
+      customerLongitude = position.coords.longitude;
+
+      msg.textContent =
+        "✅ आपकी लोकेशन सफलतापूर्वक मिल गई।";
+
+    },
+
+    error => {
+
+      msg.textContent =
+        "GPS लोकेशन नहीं मिली। फोन का GPS चालू करें और Permission दें।";
+
+    },
+
+    {
+      enableHighAccuracy: true,
+      timeout: 15000,
+      maximumAge: 0
+    }
+
+  );
+      }
 }async function customerLogin() {
   const email = document.getElementById("loginEmail").value.trim();
   const password = document.getElementById("loginPassword").value;
@@ -179,7 +220,7 @@ async function loadMyOrders() {
 
   const { data, error } = await supabaseClient
     .from("orders")
-    .select("id,customer_name,total_amount,payment_method,status,created_at")
+    .select("*")
     .eq("customer_id", currentCustomer.id)
     .order("created_at", { ascending: false });
 
@@ -193,16 +234,72 @@ async function loadMyOrders() {
     return;
   }
 
-  box.innerHTML = data.map(order => `
-    <div class="cart-item">
-      <h3>Order #${escapeHtml(order.id)}</h3>
-      <p>नाम: ${escapeHtml(order.customer_name)}</p>
-      <p>कुल: ₹${money(order.total_amount)}</p>
-      <p>Payment: ${escapeHtml(order.payment_method)}</p>
-      <p>Status: ${escapeHtml(order.status)}</p>
-    </div>
-  `).join("");
+  let html = "";
+
+  for (const order of data) {
+    let statusText = "ऑर्डर की स्थिति: " + order.status;
+
+    if (order.status === "placed") {
+      statusText = "ऑर्डर दुकान को मिल गया है।";
+    } else if (order.status === "confirmed") {
+      statusText = "दुकान ने ऑर्डर स्वीकार कर लिया है।";
+    } else if (order.status === "preparing") {
+      statusText = order.packed_at
+        ? "ऑर्डर पैक हो गया है। Delivery Partner का इंतजार है।"
+        : "दुकान आपका ऑर्डर तैयार कर रही है।";
+    } else if (order.status === "out_for_delivery") {
+      statusText = "🛵 आपका ऑर्डर रास्ते में है।";
+    } else if (order.status === "delivered") {
+      statusText = "✅ ऑर्डर डिलीवर हो गया है।";
+    } else if (order.status === "cancelled") {
+      statusText = "ऑर्डर रद्द हो गया है।";
     }
+
+    let gpsHTML = "";
+
+    if (order.status === "out_for_delivery") {
+      const { data: gps, error: gpsError } = await supabaseClient
+        .from("order_tracking")
+        .select("delivery_latitude,delivery_longitude,updated_at")
+        .eq("order_id", String(order.id))
+        .maybeSingle();
+
+      if (gpsError) {
+        gpsHTML = "<p>GPS जानकारी अभी लोड नहीं हुई।</p>";
+      } else if (
+        gps &&
+        gps.delivery_latitude != null &&
+        gps.delivery_longitude != null
+      ) {
+        const map =
+          "https://www.google.com/maps?q=" +
+          gps.delivery_latitude +
+          "," +
+          gps.delivery_longitude;
+
+        gpsHTML =
+          '<p><a target="_blank" rel="noopener" href="' +
+          map +
+          '">📍 Delivery Partner की लोकेशन देखें</a></p>';
+      } else {
+        gpsHTML = "<p>Delivery Partner की GPS लोकेशन अभी उपलब्ध नहीं है।</p>";
+      }
+    }
+
+    html += `
+      <div class="cart-item" style="display:block">
+        <h3>Order #${escapeHtml(order.id)}</h3>
+        <p>नाम: ${escapeHtml(order.customer_name)}</p>
+        <p>कुल: ₹${money(order.total_amount)}</p>
+        <p>Payment: ${escapeHtml(order.payment_method)}</p>
+        <p><b>Status:</b> ${escapeHtml(statusText)}</p>
+        ${gpsHTML}
+      </div>
+    `;
+  }
+
+  box.innerHTML = html;
+  }
 function setStatus(message) {
   document.getElementById("connectionStatus").textContent = message;
 }
@@ -344,7 +441,8 @@ store_id: storeId,
   customer_name: customerName,
   customer_phone: customerPhone,
   delivery_address: deliveryAddress,
-  subtotal: storeTotal,
+  customer_latitude: customerLatitude,
+customer_longitude: customerLongitude,subtotal: storeTotal,
   total_amount: storeTotal,
   payment_method: "Cash on Delivery",
   status: "placed"
