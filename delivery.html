@@ -186,7 +186,14 @@ if(order.status==="out_for_delivery"){
  const status=document.createElement("p");
  status.textContent="❌ यह Order Cancel हो चुका है।";
  card.appendChild(status);
-
+ const gpsBtn=document.createElement("button");
+ gpsBtn.textContent="📍 Start Live GPS";
+ gpsBtn.onclick=()=>{
+   startLiveTracking(order.id);
+   gpsBtn.textContent="✅ Live GPS चालू है";
+   gpsBtn.disabled=true;
+ };
+ card.appendChild(gpsBtn);
 }else{
 
  const status=document.createElement("p");
