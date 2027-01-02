@@ -207,7 +207,10 @@ trackingTimer = setInterval(loadMyOrders, 10000);
 }
 
 async function customerLogout() {
-  await supabaseClient.auth.signOut();
+ if (trackingTimer) {
+  clearInterval(trackingTimer);
+  trackingTimer = null;
+ } await supabaseClient.auth.signOut();
   currentCustomer = null;
   document.getElementById("loginMessage").textContent = "Logout सफल हुआ।";
   document.getElementById("myOrders").textContent = "ऑर्डर देखने के लिए Login करें।";
