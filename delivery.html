@@ -307,7 +307,11 @@ async function updateStatus(id,newStatus,btn){
   }
 
   alert("Order Status सफलतापूर्वक अपडेट हुआ।");
-
+if (newStatus === "delivered" && activeGpsWatch !== null) {
+  navigator.geolocation.clearWatch(activeGpsWatch);
+  activeGpsWatch = null;
+  activeTrackingOrderId = null;
+}
   await loadOrders();
 
  }catch(error){
