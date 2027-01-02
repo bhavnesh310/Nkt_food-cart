@@ -200,7 +200,10 @@ if (
 
   currentCustomer = data.user;
   msg.textContent = "Login सफल हुआ।";
-  await loadMyOrders();
+  await loadMyOrders();if (trackingTimer) {
+  clearInterval(trackingTimer);
+}
+trackingTimer = setInterval(loadMyOrders, 10000);
 }
 
 async function customerLogout() {
