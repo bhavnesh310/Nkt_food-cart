@@ -96,7 +96,11 @@ return;
 }
 
 async function loadOrders(){
- const box=document.getElementById("orders");
+ if (activeGpsWatch !== null) {
+  navigator.geolocation.clearWatch(activeGpsWatch);
+  activeGpsWatch = null;
+  activeTrackingOrderId = null;
+ }const box=document.getElementById("orders");
  const msg=document.getElementById("message");
  box.innerHTML="";
  msg.textContent="Orders load ho rahe hain...";
