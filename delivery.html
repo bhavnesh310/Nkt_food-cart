@@ -240,12 +240,59 @@ if(order.status==="out_for_delivery"){
   box.appendChild(card);
  });
 }
+
 function startLiveTracking(orderId) {
 
   if (!navigator.geolocation) {
-    alert("आपके फोन में GPS उपलब्ध नहीं है।");
+    alert("फोन में GPS उपलब्ध नहीं है।");
     return;
   }
+
+  if (activeGpsWatch !== null) {
+    navigator.geolocation.clearWatch(activeGpsWatch);
+    activeGpsWatch = null;
+  }
+
+  activeTrackingOrderId = orderId;
+
+  activeGpsWatch = navigator.geolocation.watchPosition(
+    async position => {
+
+      const latitude = position.coords.latitude;
+      const longitude = position.coords.longitude;
+
+      const { data, error } = await db
+        .from("order_tracking")
+        .upsert({
+          order_id: String(orderId),
+          delivery_latitude: latitude,
+          delivery_longitude: longitude,
+          updated_at: new Date().toISOString()
+        }, {
+          onConflict: "order_id"
+        })
+        .select();
+
+      if (error) {
+        alert("GPS Save Error: " + error.message);
+        return;
+      }
+
+      console.log("GPS Saved:", data);
+    },
+
+    error => {
+      alert("GPS Error: " + error.message);
+    },
+
+    {
+      enableHighAccuracy: true,
+      maximumAge: 5000,
+      timeout: 15000
+    }
+  );
+}
+
 
   if (activeGpsWatch !== null) {
     navigator.geolocation.clearWatch(activeGpsWatch);
