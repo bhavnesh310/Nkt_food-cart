@@ -184,7 +184,26 @@ if (order.customer_latitude != null &&
   
 if(order.status==="out_for_delivery"){
 
- }else if(order.status==="preparing" && order.packed_at){
+ const status=document.createElement("p");
+ status.className="status";
+ status.textContent="🛵 Order Out for Delivery";
+ card.appendChild(status);
+
+ const gpsBtn=document.createElement("button");
+ gpsBtn.textContent="📍 Start Live GPS";
+ gpsBtn.onclick=()=>{
+   startLiveTracking(order.id);
+   gpsBtn.textContent="✅ Live GPS चालू है";
+   gpsBtn.disabled=true;
+ };
+ card.appendChild(gpsBtn);
+
+ const btn=document.createElement("button");
+ btn.textContent="✅ Mark as Delivered";
+ btn.onclick=()=>updateStatus(order.id,"delivered",btn);
+ card.appendChild(btn);
+
+}else if(order.status==="preparing" && order.packed_at){
 
  const status=document.createElement("p");
  status.className="status";
@@ -194,19 +213,6 @@ if(order.status==="out_for_delivery"){
  const btn=document.createElement("button");
  btn.textContent="Pickup Order";
  btn.onclick=()=>pickupOrder(order.id,btn);
- card.appendChild(btn);
-
-}else{
-
- const status=document.createElement("p");
- status.textContent="⏳ Restaurant से Order Pickup के लिए तैयार होने की प्रतीक्षा है।";
- card.appendChild(status);
-
-}
-
- const btn=document.createElement("button");
- btn.textContent="✅ Mark as Delivered";
- btn.onclick=()=>updateStatus(order.id,"delivered",btn);
  card.appendChild(btn);
 
 }else if(order.status==="delivered"){
@@ -221,14 +227,7 @@ if(order.status==="out_for_delivery"){
  const status=document.createElement("p");
  status.textContent="❌ यह Order Cancel हो चुका है।";
  card.appendChild(status);
- const gpsBtn=document.createElement("button");
- gpsBtn.textContent="📍 Start Live GPS";
- gpsBtn.onclick=()=>{
-   startLiveTracking(order.id);
-   gpsBtn.textContent="✅ Live GPS चालू है";
-   gpsBtn.disabled=true;
- };
- card.appendChild(gpsBtn);
+
 }else{
 
  const status=document.createElement("p");
