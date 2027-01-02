@@ -127,7 +127,38 @@ async function loadOrders(){
   const heading=document.createElement("h3");
   heading.textContent="Order #"+(order.order_number ?? order.id);
   card.appendChild(heading);
+if (order.customer_latitude != null &&
+    order.customer_longitude != null) {
 
+  const nav = document.createElement("a");
+
+  nav.href =
+    "https://www.google.com/maps/dir/?api=1&destination=" +
+    order.customer_latitude + "," +
+    order.customer_longitude;
+
+  nav.target = "_blank";
+  nav.rel = "noopener";
+  nav.textContent = "📍 Customer तक रास्ता देखें";
+  nav.className = "call";
+
+  card.appendChild(nav);
+
+} else if (order.delivery_address) {
+
+  const nav = document.createElement("a");
+
+  nav.href =
+    "https://www.google.com/maps/dir/?api=1&destination=" +
+    encodeURIComponent(order.delivery_address);
+
+  nav.target = "_blank";
+  nav.rel = "noopener";
+  nav.textContent = "📍 Customer का पता Maps में खोलें";
+  nav.className = "call";
+
+  card.appendChild(nav);
+}
   const fields=[
    ["Customer",order.customer_name],
    ["Phone",order.customer_phone],
