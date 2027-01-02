@@ -66,7 +66,8 @@ const SUPABASE_KEY = "sb_publishable_w99FhFdW97XbUIYIjrSKRA_Ygsw6nG2";
 const db = supabase.createClient(SUPABASE_URL,SUPABASE_KEY);
 
 let currentUser = null;
-
+let activeGpsWatch = null;
+let activeTrackingOrderId = null;
 async function login(){
  const email=document.getElementById("email").value.trim();
  const password=document.getElementById("password").value;
