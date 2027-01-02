@@ -790,7 +790,38 @@ ${actionButtons}
 
 }).join("");
 }
+async function markOrderPacked(orderId, button) {
 
+  button.disabled = true;
+  button.textContent = "Updating...";
+
+  try {
+    const storeIds = stores.map(s => s.id);
+
+    const { data, error } = await db
+      .from("orders")
+      .update({ packed_at: new Date().toISOString() })
+      .eq("id", orderId)
+      .in("store_id", storeIds)
+      .eq("status", "preparing")
+      .select("id");
+
+    if (error) throw error;
+
+    if (!data || data.length === 0) {
+      throw new Error("Order Pack नहीं हुआ।");
+    }
+
+    msg("✅ Order Pack हो गया। Delivery Partner का इंतजार है।", true);
+
+    await loadOrders();
+
+  } catch (error) {
+    msg("Order Pack नहीं हुआ: " + error.message);
+    button.disabled = false;
+    button.textContent = "Mark Packed";
+  }
+    }
 // UPDATE ORDER STATUS
 
 async function setOrderStatus(orderId,newStatus,button){
