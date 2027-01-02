@@ -148,10 +148,25 @@ async function loadOrders(){
   
 if(order.status==="out_for_delivery"){
 
+ }else if(order.status==="preparing" && order.packed_at){
+
  const status=document.createElement("p");
  status.className="status";
- status.textContent="🛵 Order Out for Delivery";
+ status.textContent="📦 Restaurant ने Order Pack कर दिया है।";
  card.appendChild(status);
+
+ const btn=document.createElement("button");
+ btn.textContent="Pickup Order";
+ btn.onclick=()=>pickupOrder(order.id,btn);
+ card.appendChild(btn);
+
+}else{
+
+ const status=document.createElement("p");
+ status.textContent="⏳ Restaurant से Order Pickup के लिए तैयार होने की प्रतीक्षा है।";
+ card.appendChild(status);
+
+}
 
  const btn=document.createElement("button");
  btn.textContent="✅ Mark as Delivered";
